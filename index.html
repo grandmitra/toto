@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Produk & Form Permintaan Sanitair TOTO</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PapaParse for CSV Parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .table-container::-webkit-scrollbar,
+        .no-scrollbar::-webkit-scrollbar {
+            height: 6px;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+                padding-bottom: 0 !important;
+                color: #0f172a !important;
+            }
+            main {
+                margin-top: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            .shadow-lg, .shadow-md, .shadow-sm {
+                box-shadow: none !important;
+            }
+            input, textarea, select {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                color: #0f172a !important;
+            }
+            #tab-panel-master {
+                display: none !important;
+            }
+            #tab-panel-quote {
+                display: block !important;
+            }
+            #quote-desktop-table {
+                display: block !important;
+                overflow: visible !important;
+            }
+            #quote-desktop-table .table-container {
+                overflow: visible !important;
+            }
+            #quote-desktop-table table {
+                min-width: 0 !important;
+                width: 100% !important;
+            }
+            #quote-mobile-cards {
+                display: none !important;
+            }
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-14">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-0">
+            <!-- Baris Atas: Judul & Tombol Global -->
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pb-3">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <div class="bg-blue-600 p-2.5 rounded-xl shadow-inner shrink-0">
+                        <i class="fa-solid fa-faucet-drip text-xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-bold tracking-tight">KATALOG & PERMINTAAN SANITAIR</h1>
+                        <p class="text-[11px] sm:text-xs text-slate-400">Lazy Pricelist per Paging • Pencarian Aktif • Penyimpanan Lokal</p>
+                    </div>
+                </div>
+                
+                <!-- Global Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                    <button type="button" onclick="fetchCsvData(true)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Ambil ulang data terbaru dari CSV Google Sheets">
+                        <i id="sync-icon" class="fa-solid fa-arrows-rotate text-sky-400"></i> <span>Sync CSV</span>
+                    </button>
+                    <button type="button" onclick="clearLocalStorageData()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Hapus penyimpanan lokal & reset data">
+                        <i class="fa-solid fa-database text-amber-400"></i> <span>Reset Lokal</span>
+                    </button>
+                    <button type="button" onclick="applyGlobalDiscount()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-percent text-blue-400"></i> <span>Diskon Massal</span>
+                    </button>
+                    <button type="button" onclick="openPrintInNewTab()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition flex items-center gap-1.5" title="Buka halaman cetak di tab baru (aman untuk embed Google Sites)">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-emerald-400"></i> <span>Tab Cetak</span>
+                    </button>
+                    <button type="button" onclick="printQuoteDocument()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> <span>Cetak / PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab Horizontal -->
+            <nav class="flex items-center gap-1.5 border-t border-slate-800 pt-2 overflow-x-auto no-scrollbar" aria-label="Navigasi Utama">
+                <button type="button" id="nav-tab-master" onclick="switchMainTab('master')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-blue-400 bg-slate-800/90 text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-boxes-stacked text-blue-400"></i>
+                    <span>Master Data Produk</span>
+                    <span id="nav-badge-master" class="px-2 py-0.5 text-[10px] font-bold bg-blue-600 text-white rounded-full">0</span>
+                </button>
+                <button type="button" id="nav-tab-quote" onclick="switchMainTab('quote')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-white hover:bg-slate-800/50 flex items-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i>
+                    <span>Form Permintaan & Penawaran Proyek</span>
+                    <span id="nav-badge-quote" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: MASTER DATA PRODUK                                 -->
+        <!-- ========================================================= -->
+        <section id="tab-panel-master" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden no-print">
+            <!-- Header Modul Master -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 rounded-md">Katalog</span>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Master Data Produk & Pricelist</h2>
+                        <span id="local-save-badge" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                            <i class="fa-solid fa-hard-drive"></i> Tersimpan Lokal
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
+                        <span id="csv-status-badge" class="inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-medium">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Memuat data CSV...
+                        </span>
+                        <span id="master-total-info" class="text-slate-500"></span>
+                    </p>
+                </div>
+
+                <!-- Toolbar: Search with Clear, Paging By, View Switcher -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <!-- Kolom Search + Clear Text -->
+                    <div class="relative flex-1 sm:w-64 md:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" 
+                            id="master-search-input" 
+                            oninput="handleMasterSearch(this.value)" 
+                            placeholder="Cari nama, tipe, kategori..." 
+                            class="w-full pl-8 pr-8 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition">
+                        <button type="button" id="master-search-clear" 
+                            onclick="clearMasterSearch()" 
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-[11px] transition" 
+                            title="Hapus pencarian"
+                            aria-label="Hapus pencarian">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-2">
+                        <!-- Paging By Selector -->
+                        <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs">
+                            <span class="text-slate-500 whitespace-nowrap">Tampil:</span>
+                            <select id="master-page-size" onchange="handlePageSizeChange(this.value)" class="font-semibold text-slate-800 bg-transparent focus:outline-none cursor-pointer">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                                <option value="9999">Semua</option>
+                            </select>
+                        </div>
+
+                        <!-- View Mode Toggle: Table View vs Card View -->
+                        <div class="inline-flex bg-slate-200/80 p-1 rounded-xl border border-slate-200" role="group">
+                            <button type="button" id="btn-view-table" onclick="setMasterView('table')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-white text-blue-600 shadow-sm" title="Tampilan Tabel">
+                                <i class="fa-solid fa-table-list"></i>
+                                <span class="hidden sm:inline">Table</span>
+                            </button>
+                            <button type="button" id="btn-view-card" onclick="setMasterView('card')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900" title="Tampilan Kartu">
+                                <i class="fa-solid fa-grip"></i>
+                                <span class="hidden sm:inline">Card</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fallback Upload CSV Manual jika CORS / Offline -->
+            <div id="csv-error-banner" class="hidden bg-rose-50 border-b border-rose-200 px-4 py-3 text-xs text-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-start sm:items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm mt-0.5 sm:mt-0"></i>
+                    <span id="csv-error-text">Gagal mengambil CSV langsung dari Google Sheets. Menampilkan data referensi pricelist TOTO.</span>
+                </div>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg cursor-pointer shrink-0 self-start sm:self-auto transition">
+                    <i class="fa-solid fa-upload"></i> Pilih File CSV
+                    <input type="file" accept=".csv" onchange="handleManualCsvUpload(event)" class="hidden">
+                </label>
+            </div>
+
+            <!-- Kontainer Table View Master Produk -->
+            <div id="master-table-container" class="table-container overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[920px]">
+                    <thead>
+                        <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 text-[11px] uppercase tracking-wider">
+                            <th class="py-3 px-3 font-semibold text-center w-11">No</th>
+                            <th class="py-3 px-3 font-semibold">Kode / Tipe</th>
+                            <th class="py-3 px-3 font-semibold">Nama Produk / Uraian</th>
+                            <th class="py-3 px-3 font-semibold text-right w-40">Harga Pricelist</th>
+                            <th class="py-3 px-2 font-semibold text-center w-20">Disc</th>
+                            <th class="py-3 px-3 font-semibold text-right w-36">Harga Stlh Disc</th>
+                            <th class="py-3 px-3 font-semibold text-center w-44">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="master-table-body" class="divide-y divide-slate-200 text-sm">
+                        <!-- Diisi via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Kontainer Card View Master Produk -->
+            <div id="master-card-container" class="hidden p-4 sm:p-5 bg-slate-50/40">
+                <div id="master-card-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Diisi via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Footer Pagination Master Produk -->
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+                <div id="master-page-info">Menampilkan 0 - 0 dari 0 produk</div>
+                <div id="master-pagination-controls" class="flex items-center gap-1 flex-wrap justify-center">
+                    <!-- Tombol Pagination -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: FORM PERMINTAAN & PENAWARAN PROYEK                 -->
+        <!-- ========================================================= -->
+        <section id="tab-panel-quote" class="hidden space-y-4">
+            <!-- Header Section Form Permintaan -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 rounded-md no-print">Penawaran</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Form Permintaan & Penawaran Proyek</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Kelola item penawaran dari tab Master Data Produk atau tambahkan item manual secara dinamis.</p>
+                </div>
+
+                <!-- Tombol Aksi Form Permintaan -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button type="button" onclick="switchMainTab('master')" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-left"></i> Kembali ke Katalog
+                    </button>
+                    <button type="button" onclick="loadAllMasterToQuote()" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5" title="Masukkan seluruh item master ke form">
+                        <i class="fa-solid fa-layer-group"></i> Muat Semua Master
+                    </button>
+                    <button type="button" onclick="addCustomQuoteRow()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Item Manual
+                    </button>
+                    <button type="button" onclick="clearQuoteItems()" class="px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> Kosongkan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Metadata Proyek -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Nama Proyek / Pemohon</label>
+                    <input type="text" id="doc-project-input" oninput="saveLocalState()" value="Proyek Sanitair Gedung / Hunian" class="w-full text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg px-3 py-1.5 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Nomor Dokumen / Ref</label>
+                    <input type="text" id="doc-ref-input" oninput="saveLocalState()" class="w-full text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg px-3 py-1.5 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Tanggal Permintaan</label>
+                    <input type="text" id="doc-date-input" oninput="saveLocalState()" class="w-full text-sm font-semibold text-slate-800 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg px-3 py-1.5 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Item & Volume</p>
+                        <p class="text-lg sm:text-xl font-bold text-slate-800 mt-1"><span id="summary-items">0</span> Jenis <span class="text-xs font-normal text-slate-500">(<span id="summary-qty">0</span> Unit)</span></p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shrink-0 no-print">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Harga Pricelist</p>
+                        <p class="text-base sm:text-lg font-bold text-slate-700 mt-1" id="summary-gross">Rp 0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg shrink-0 no-print">
+                        <i class="fa-solid fa-tag"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Hemat (Diskon)</p>
+                        <p class="text-base sm:text-lg font-bold text-emerald-600 mt-1" id="summary-discount">Rp 0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0 no-print">
+                        <i class="fa-solid fa-piggy-bank"></i>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 p-4 rounded-2xl shadow-md text-white flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-blue-100 uppercase tracking-wider">Grand Total Penawaran</p>
+                        <p class="text-lg sm:text-xl font-bold mt-1" id="summary-net">Rp 0</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center text-lg shrink-0 no-print">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAMPILAN DESKTOP / TABLET: Table View Form Permintaan -->
+            <div id="quote-desktop-table" class="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="table-container overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[940px]">
+                        <thead>
+                            <tr class="bg-slate-100/90 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                                <th class="py-3.5 px-3 font-semibold text-center w-12">No</th>
+                                <th class="py-3.5 px-4 font-semibold">Uraian Barang & Tipe</th>
+                                <th class="py-3.5 px-3 font-semibold text-right w-40">Harga Pricelist (Rp)</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-24">Disc (%)</th>
+                                <th class="py-3.5 px-3 font-semibold text-right w-36">Harga Stlh Disc</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-24">Qty</th>
+                                <th class="py-3.5 px-4 font-semibold text-right w-40">Total Harga (Rp)</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-14 no-print">Hapus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quotation-body" class="divide-y divide-slate-200 text-sm">
+                            <!-- Diisi via JS -->
+                        </tbody>
+                        <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-800">
+                            <tr>
+                                <td colspan="5" class="py-4 px-4 text-right uppercase text-xs tracking-wider text-slate-500">Total Keseluruhan (Subtotal)</td>
+                                <td class="py-4 px-3 text-center text-base font-bold text-slate-900" id="footer-qty">0</td>
+                                <td class="py-4 px-4 text-right text-base sm:text-lg font-bold text-blue-700" id="footer-total">Rp 0</td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAMPILAN MOBILE (< 768px): Responsive Card View Form Permintaan -->
+            <div id="quote-mobile-cards" class="md:hidden space-y-3">
+                <div id="quotation-mobile-body" class="space-y-3">
+                    <!-- Kartu Permintaan Mobile Diisi via JS -->
+                </div>
+                <!-- Total Footer Mobile -->
+                <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between shadow-sm no-print">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-slate-400">Total Keseluruhan (<span id="mobile-footer-qty">0</span> Unit)</p>
+                        <p class="text-lg font-bold text-white mt-0.5" id="mobile-footer-total">Rp 0</p>
+                    </div>
+                    <button type="button" onclick="printQuoteDocument()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-xs font-semibold rounded-xl flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> Cetak
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Notes & Disclaimer -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 text-xs text-slate-500 space-y-1.5 no-print">
+            <p class="font-semibold text-slate-700">Catatan & Keterangan:</p>
+            <ul class="list-disc list-inside space-y-1">
+                <li>Klik langsung pada <strong>Kode / Tipe</strong> untuk membuka <strong>Modal Preview Browser</strong> ke halaman resmi <code>toto.co.id</code>.</li>
+                <li>Klik tombol <strong>Preview</strong> pada kolom Aksi untuk membuka <strong>Modal Detail Produk & Gambar S3</strong>.</li>
+                <li>Jika dibuka dari dalam embed <strong>Google Sites</strong> dan dialog cetak diblokir iframe, klik <strong>Tab Cetak</strong> atau biarkan fallback otomatis membuka tab cetak baru.</li>
+            </ul>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: BROWSER PREVIEW (SAAT KLIK KOLOM KODE / TIPE)    -->
+    <!-- ========================================================= -->
+    <div id="browser-preview-modal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 transition-opacity no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full h-[88vh] overflow-hidden border border-slate-300 flex flex-col">
+            <!-- Browser Window Chrome Bar -->
+            <div class="bg-slate-100 px-3 sm:px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="closeBrowserPreviewModal()" class="w-3.5 h-3.5 rounded-full bg-rose-400 hover:bg-rose-500 transition" title="Tutup Browser Preview"></button>
+                    <span class="w-3.5 h-3.5 rounded-full bg-amber-400"></span>
+                    <span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
+                </div>
+
+                <div class="hidden sm:flex items-center gap-1 text-slate-500 shrink-0">
+                    <button type="button" onclick="reloadBrowserIframe()" class="p-1.5 hover:bg-slate-200 rounded-lg text-xs transition" title="Muat Ulang Halaman">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+
+                <div class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 flex items-center justify-between gap-2 min-w-0 shadow-inner">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fa-solid fa-lock text-emerald-600 text-[11px] shrink-0"></i>
+                        <span id="browser-url-display" class="font-mono truncate select-all">https://www.toto.co.id/product/...</span>
+                    </div>
+                    <a id="browser-open-newtab" href="#" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 font-semibold whitespace-nowrap flex items-center gap-1 shrink-0" title="Buka di Tab Browser Baru">
+                        <span class="hidden md:inline">Tab Baru</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+                    </a>
+                </div>
+
+                <div class="inline-flex bg-slate-200 p-0.5 rounded-lg border border-slate-300 shrink-0 text-[11px]">
+                    <button type="button" id="btn-bmode-live" onclick="setBrowserPreviewMode('live')" class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition">
+                        Web TOTO
+                    </button>
+                    <button type="button" id="btn-bmode-catalog" onclick="setBrowserPreviewMode('catalog')" class="px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition">
+                        Ringkasan
+                    </button>
+                </div>
+
+                <button type="button" onclick="closeBrowserPreviewModal()" class="text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-200 transition shrink-0" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="relative flex-1 bg-white overflow-hidden flex flex-col">
+                <div id="browser-live-container" class="relative flex-1 w-full h-full bg-white">
+                    <div id="browser-iframe-loader" class="absolute inset-0 bg-white/90 z-10 flex flex-col items-center justify-center gap-2 text-slate-500 text-xs">
+                        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-600"></i>
+                        <span>Memuat halaman resmi toto.co.id...</span>
+                    </div>
+                    <iframe id="browser-preview-iframe" src="about:blank" class="w-full h-full border-0" onload="document.getElementById('browser-iframe-loader').classList.add('hidden')"></iframe>
+                </div>
+
+                <div id="browser-catalog-container" class="hidden flex-1 overflow-y-auto bg-white p-6 sm:p-12 flex items-center justify-center">
+                    <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
+                        <div class="flex items-center justify-center p-4 bg-white">
+                            <img id="bcat-img" src="" alt="Produk TOTO" class="max-h-72 sm:max-h-80 w-auto object-contain">
+                        </div>
+
+                        <div class="flex flex-col">
+                            <h2 id="bcat-code" class="text-3xl sm:text-5xl font-normal tracking-tight text-slate-900 mb-6 sm:mb-8">
+                                AR15
+                            </h2>
+
+                            <div class="text-right space-y-1">
+                                <div class="text-base sm:text-lg font-medium text-slate-800">
+                                    <span id="bcat-list-price" class="line-through decoration-red-600 decoration-2">IDR 171,000</span>
+                                </div>
+                                <div class="text-xl sm:text-2xl font-medium text-slate-900 flex items-center justify-end gap-2">
+                                    <span>IDR</span>
+                                    <span id="bcat-net-price" class="bg-slate-300/80 px-2 py-0.5 text-slate-900">119,700</span>
+                                </div>
+                                <p class="text-[11px] sm:text-xs text-slate-600 leading-relaxed pt-2 max-w-xs ml-auto">
+                                    Price stated is the suggested retail price, discounted from the list price. Retail price may vary across different retail locations and distribution channels. Suggested retail price is before any applicable taxes.
+                                </p>
+                            </div>
+
+                            <hr class="border-t border-slate-500 my-6">
+
+                            <h3 id="bcat-name" class="text-xl sm:text-2xl font-normal text-slate-900">
+                                Wall Hung Ashtray
+                            </h3>
+
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                <a id="bcat-direct-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-blue-600 hover:underline flex items-center gap-1.5">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka halaman langsung di toto.co.id
+                                </a>
+                                <button type="button" id="bcat-add-quote-btn" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i> Tambah ke Penawaran
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <span>Jika halaman web tidak tampil karena kebijakan keamanan browser (X-Frame-Options), klik tombol <strong>Ringkasan</strong> di kanan atas atau <strong>Tab Baru</strong>.</span>
+                    <button type="button" id="browser-modal-add-btn" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-md transition flex items-center gap-1">
+                        <i class="fa-solid fa-cart-plus"></i> + Masukkan ke Form Permintaan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: DETAIL PRODUK & GAMBAR S3 (TOMBOL PREVIEW)       -->
+    <!-- ========================================================= -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 transition-opacity no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
+            <div class="bg-slate-100 px-3.5 sm:px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                </div>
+                <a id="modal-url-bar-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 bg-white hover:bg-blue-50/50 border border-slate-200 rounded-md px-3 py-1 text-xs text-slate-600 truncate flex items-center gap-2 transition" title="Klik untuk membuka URL di tab baru">
+                    <i class="fa-solid fa-lock text-emerald-600 text-[10px] shrink-0"></i>
+                    <span id="modal-url-text" class="truncate">https://www.toto.co.id/product/...</span>
+                </a>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition shrink-0" aria-label="Tutup preview">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto">
+                <div class="flex flex-col md:flex-row gap-5 sm:gap-6 items-center">
+                    <div class="w-full md:w-1/2 aspect-square max-h-64 md:max-h-none bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center p-4 relative overflow-hidden group">
+                        <img id="modal-img" src="" alt="Preview Produk" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105">
+                        <span id="modal-img-badge" class="absolute bottom-2 right-2 bg-slate-800/80 text-white text-[10px] px-2 py-0.5 rounded font-medium">S3 TOTO (.jpg)</span>
+                    </div>
+
+                    <div class="w-full md:w-1/2 space-y-3">
+                        <span id="modal-badge" class="inline-block px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-md">
+                            TOTO SANITARY
+                        </span>
+                        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Nama Produk</h3>
+                        <p id="modal-code" class="text-xs sm:text-sm font-mono text-slate-600 bg-slate-100 px-2.5 py-1 rounded inline-block">Tipe: -</p>
+                        
+                        <div class="bg-blue-50/70 border border-blue-200/80 rounded-xl p-2.5 space-y-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1">
+                                <i class="fa-solid fa-globe"></i> Link Halaman Produk:
+                            </span>
+                            <a id="modal-product-page-url" href="#" target="_blank" rel="noopener noreferrer" class="block text-xs font-mono text-blue-600 hover:text-blue-800 underline break-all leading-relaxed">
+                                https://www.toto.co.id/product/...
+                            </a>
+                        </div>
+
+                        <div class="pt-1 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                            <div class="flex justify-between">
+                                <span>Harga List Website:</span>
+                                <span id="modal-list-price" class="font-semibold text-slate-800">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Harga Setelah Disc:</span>
+                                <span id="modal-net-price" class="font-semibold text-emerald-600">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Kebutuhan Proyek:</span>
+                                <span id="modal-qty" class="font-semibold text-blue-600">0 Unit</span>
+                            </div>
+                            <div class="pt-0.5">
+                                <span class="text-[11px] text-slate-400 block truncate" id="modal-s3-url-text">S3: -</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-1 flex flex-col gap-2">
+                            <a id="modal-toto-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Link Halaman Produk
+                            </a>
+                            <a id="modal-s3-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                                <i class="fa-regular fa-image"></i> Buka Gambar S3 (.jpg)
+                            </a>
+                            <div class="grid grid-cols-2 gap-2">
+                                <a id="modal-google-img-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-brands fa-google"></i> Google Images
+                                </a>
+                                <button type="button" id="modal-add-quote-btn" class="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-cart-plus"></i> + Permintaan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Mass Discount Input -->
+    <div id="discount-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800 mb-1">Atur Diskon Massal</h3>
+            <p class="text-xs text-slate-500 mb-4">Masukkan persentase diskon (%) yang akan diterapkan ke seluruh item pada Master & Form Permintaan.</p>
+            <div class="relative mb-4">
+                <input type="number" id="mass-discount-input" value="30" min="0" max="100" step="0.5" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <span class="absolute right-4 top-3 text-slate-400 font-bold">%</span>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeDiscountModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+                <button type="button" onclick="confirmMassDiscount()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow transition">Terapkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-notif" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 transition-all no-print">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toast-message">Item ditambahkan ke form permintaan</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // KONFIGURASI SUMBER DATA CSV, STORAGE KEY & REFERENSI PRICELIST
+        // =========================================================================
+        const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSbquLkGPh9ocppxDQGRlINsWxmomy8hkX4rz6YZBvaPH3mx6v7poo4opcadUElnw/pub?gid=176592531&single=true&output=csv";
+        const STORAGE_KEY = "toto_sanitair_app_state_v4";
+
+        const totoPriceReference = [
+            {
+                key: "CW420J",
+                aliases: ["CW420J", "SW420JP", "THX58", "CLOSED DUDUK", "CLOSET DUDUK", "KLOSET DUDUK"],
+                code: "EX. TOTO - CW420J/THX58",
+                name: "CLOSED DUDUK",
+                category: "TOTO SANITARY",
+                webPrice: 3280000,
+                defaultQty: 184,
+                totoUrl: "https://www.toto.co.id/product/sanitary-ware/toilet/closed-coupled-toilet/cw420j-sw420jp",
+                s3Code: "CW420J-SW420JP"
+            },
+            {
+                key: "LW248JT1",
+                aliases: ["LW248JT1", "LW248", "WASTAFEL", "LAVATORY"],
+                code: "EX. TOTO - LW248JT1",
+                name: "WASTAFEL TOTO",
+                category: "TOTO SANITARY",
+                webPrice: 840000,
+                defaultQty: 143,
+                totoUrl: "https://www.toto.co.id/product/sanitary-ware/lavatory/wall-hung-lavatory/lw248jt1",
+                s3Code: "LW248JT1"
+            },
+            {
+                key: "THX48NB",
+                aliases: ["THX48NB", "THX48ZB", "THX48", "HAND SHOWER"],
+                code: "EX. TOTO - THX48NB",
+                name: "HAND SHOWER SET",
+                category: "TOTO FITTING",
+                webPrice: 540000,
+                defaultQty: 162,
+                totoUrl: "https://www.toto.co.id/product/fitting/hand-shower/hand-shower-set/thx48zb",
+                s3Code: "THX48ZB"
+            },
+            {
+                key: "TX131L",
+                aliases: ["TX131L", "TX131", "SINK TAP", "SHOWER OUTLET"],
+                code: "EX. TOTO - TX131L",
+                name: "SINK TAP W/SHOWER OUTLET",
+                category: "TOTO FITTING",
+                webPrice: 1060000,
+                defaultQty: 162,
+                totoUrl: "https://www.toto.co.id/product/fitting/others/single-faucet/tx131l",
+                s3Code: "TX131L"
+            },
+            {
+                key: "THX20SEV1#W",
+                aliases: ["THX20SEV1#W", "THX20SEV1W", "THX20", "SHOWER SPRAY", "JET SHOWER"],
+                code: "EX. TOTO - THX20SEV1#W",
+                name: "SHOWER SPRAY",
+                category: "TOTO FITTING",
+                webPrice: 376000,
+                defaultQty: 222,
+                totoUrl: "https://www.toto.co.id/product/fitting/shower-spray/shower-spray/thx20sev1w",
+                s3Code: "THX20SEV1W"
+            },
+            {
+                key: "TOTO ECO E277-1",
+                aliases: ["E277-1", "E277", "TX277SV1", "STOP VALVE 2 OUTLET"],
+                code: "EX. TOTO - ECO - E277-1",
+                name: "STOP VALVE 2 OUTLET",
+                category: "TOTO SUPPLEMENTARY",
+                webPrice: 220000,
+                defaultQty: 221,
+                totoUrl: "https://www.toto.co.id/product/supplementary/parts/stop-valve/tx277sv1",
+                s3Code: "TX277SV1"
+            },
+            {
+                key: "TX277S",
+                aliases: ["TX277S", "STOP VALVE W/ 25CM", "FLEXIBLE HOSE"],
+                code: "EX. TOTO TX277S",
+                name: "STOP VALVE W/ 25CM",
+                category: "TOTO SUPPLEMENTARY",
+                webPrice: 274000,
+                defaultQty: 163,
+                totoUrl: "https://www.toto.co.id/product/supplementary/parts/stop-valve-with-flexible-hose/tx277s",
+                s3Code: "TX277S"
+            },
+            {
+                key: "T6JV6",
+                aliases: ["T6JV6", "ONE PUSH", "POP-UP WASTE", "AFUR"],
+                code: "EX. TOTO T6JV6",
+                name: "ONE PUSH POP-UP WASTE",
+                category: "TOTO SUPPLEMENTARY",
+                webPrice: 387000,
+                defaultQty: 162,
+                totoUrl: "https://www.toto.co.id/product/supplementary/lavatory/pop-up-trap/t6jv6",
+                s3Code: "T6JV6"
+            },
+            {
+                key: "THX1A-3N",
+                aliases: ["THX1A-3N", "THX1A", "P-TRAP", "SIFON"],
+                code: "EX. TOTO THX1A-3N",
+                name: "P-TRAP (L=262MM)",
+                category: "TOTO SUPPLEMENTARY",
+                webPrice: 405000,
+                defaultQty: 162,
+                totoUrl: "https://www.toto.co.id/product/supplementary/lavatory/pop-up-trap/thx1a-3n",
+                s3Code: "THX1A-3N"
+            },
+            {
+                key: "TX129L",
+                aliases: ["TX129L", "TX129", "FAUCET", "KRAN WASTAFEL"],
+                code: "EX. TOTO TX129L",
+                name: "FAUCET",
+                category: "TOTO FITTING",
+                webPrice: 608000,
+                defaultQty: 162,
+                totoUrl: "https://www.toto.co.id/product/fitting/others/single-faucet/tx129l",
+                s3Code: "TX129L"
+            },
+            {
+                key: "TOTO ECO E1FD",
+                aliases: ["E1FD", "TX1EB", "FLOOR DRAIN"],
+                code: "EX. ECO - E1FD",
+                name: "FLOOR DRAIN",
+                category: "TOTO ACCESSORIES",
+                webPrice: 550000,
+                defaultQty: 339,
+                totoUrl: "https://www.toto.co.id/product/accessories/bathroom/floor-drain/tx1eb",
+                s3Code: "TX1EB"
+            },
+            {
+                key: "TX10AES",
+                aliases: ["TX10AES", "DOOR HANDLE"],
+                code: "EX. TOTO - TX10AES",
+                name: "DOOR HANDLE",
+                category: "TOTO ACCESSORIES",
+                webPrice: 720000,
+                defaultQty: 10,
+                totoUrl: "https://www.toto.co.id/product/accessories/bathroom/door-handle/tx10aes",
+                s3Code: "TX10AES"
+            },
+            {
+                key: "AR15",
+                aliases: ["AR15", "WALL HUNG ASHTRAY", "ASHTRAY"],
+                code: "AR15",
+                name: "Wall Hung Ashtray",
+                category: "TOTO ACCESSORIES",
+                webPrice: 171000,
+                defaultQty: 10,
+                totoUrl: "https://www.toto.co.id/product/accessories/bathroom/others/ar15",
+                s3Code: "AR15"
+            }
+        ];
+
+        // =========================================================================
+        // STATE APLIKASI
+        // =========================================================================
+        let masterProducts = [];
+        let filteredProducts = [];
+        let quoteItems = [];
+
+        let activeMainTab = 'master';
+        let savedTabBeforePrint = null;
+        let autoPrintPending = false;
+        let searchQuery = "";
+        let currentPage = 1;
+        let pageSize = 10;
+        let masterViewMode = window.innerWidth < 768 ? 'card' : 'table';
+        let userManuallyChangedView = false;
+
+        // =========================================================================
+        // NAVIGASI TAB HORIZONTAL & CETAK PDF (DENGAN DUKUNGAN IFRAME GOOGLE SITES)
+        // =========================================================================
+        function isInsideIframe() {
+            try {
+                return window.self !== window.top;
+            } catch (e) {
+                return true;
+            }
+        }
+
+        function switchMainTab(tabName, persist = true) {
+            activeMainTab = tabName;
+            const panelMaster = document.getElementById('tab-panel-master');
+            const panelQuote = document.getElementById('tab-panel-quote');
+            const btnMaster = document.getElementById('nav-tab-master');
+            const btnQuote = document.getElementById('nav-tab-quote');
+
+            const activeClass = "px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-blue-400 bg-slate-800/90 text-white flex items-center gap-2 whitespace-nowrap transition";
+            const inactiveClass = "px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-white hover:bg-slate-800/50 flex items-center gap-2 whitespace-nowrap transition";
+
+            if (tabName === 'quote') {
+                panelMaster.classList.add('hidden');
+                panelQuote.classList.remove('hidden');
+                btnMaster.className = inactiveClass;
+                btnQuote.className = "px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-emerald-400 bg-slate-800/90 text-white flex items-center gap-2 whitespace-nowrap transition";
+                recalculateQuoteTotals();
+            } else {
+                panelQuote.classList.add('hidden');
+                panelMaster.classList.remove('hidden');
+                btnMaster.className = activeClass;
+                btnQuote.className = inactiveClass;
+            }
+            if (persist) saveLocalState();
+        }
+
+        function updateTabBadges() {
+            const bMaster = document.getElementById('nav-badge-master');
+            const bQuote = document.getElementById('nav-badge-quote');
+            if (bMaster) bMaster.textContent = masterProducts.length;
+            if (bQuote) bQuote.textContent = quoteItems.length;
+        }
+
+        function prepareQuoteForPrint() {
+            saveLocalState();
+            if (savedTabBeforePrint === null) {
+                savedTabBeforePrint = activeMainTab;
+            }
+            recalculateQuoteTotals();
+            const panelQuote = document.getElementById('tab-panel-quote');
+            const panelMaster = document.getElementById('tab-panel-master');
+            if (panelMaster) panelMaster.classList.add('hidden');
+            if (panelQuote) panelQuote.classList.remove('hidden');
+        }
+
+        function restoreTabAfterPrint() {
+            if (savedTabBeforePrint !== null) {
+                const targetTab = savedTabBeforePrint;
+                savedTabBeforePrint = null;
+                switchMainTab(targetTab, false);
+            }
+        }
+
+        function openPrintInNewTab() {
+            saveLocalState();
+            const printUrl = new URL(window.location.href);
+            printUrl.searchParams.set("tab", "quote");
+            printUrl.searchParams.set("autoprint", "1");
+            const win = window.open(printUrl.toString(), "_blank", "noopener,noreferrer");
+            if (!win) {
+                showToast("Popup diblokir browser. Izinkan pop-up atau buka halaman di tab baru untuk mencetak.");
+            } else {
+                showToast("Membuka Form Permintaan di tab baru untuk cetak/PDF...");
+            }
+        }
+
+        function printQuoteDocument() {
+            prepareQuoteForPrint();
+
+            if (isInsideIframe()) {
+                try {
+                    window.print();
+                } catch (err) {
+                    openPrintInNewTab();
+                    return;
+                }
+                // Jika embed Google Sites memblokir atau mengabaikan window.print(), buka fallback tab baru
+                setTimeout(() => {
+                    if (document.hasFocus()) {
+                        openPrintInNewTab();
+                    }
+                }, 450);
+                return;
+            }
+
+            window.print();
+            setTimeout(restoreTabAfterPrint, 600);
+        }
+
+        window.addEventListener('beforeprint', prepareQuoteForPrint);
+        window.addEventListener('afterprint', restoreTabAfterPrint);
+
+        // =========================================================================
+        // NORMALISASI KODE PRODUK (HAPUS URL DARI KOLOM KODE / TIPE DI TABEL)
+        // =========================================================================
+        function extractDisplayCode(rawCode, fallbackName = '') {
+            let val = String(rawCode || '').trim();
+            if (!val) return String(fallbackName || 'PRD').trim();
+
+            if (/^https?:\/\//i.test(val) || val.includes('toto.co.id/')) {
+                try {
+                    const cleanUrl = val.split('?')[0].split('#')[0].replace(/\/+$/, '');
+                    const segments = cleanUrl.split('/').filter(Boolean);
+                    const lastSlug = segments[segments.length - 1] || '';
+                    if (lastSlug) {
+                        return lastSlug.toUpperCase();
+                    }
+                } catch (e) {}
+                const slug = val.replace(/\/+$/, '').split('/').pop().split('?')[0];
+                return slug ? slug.toUpperCase() : 'TOTO-ITEM';
+            }
+            return val;
+        }
+
+        // =========================================================================
+        // PENYIMPANAN LOKAL (LOCALSTORAGE)
+        // =========================================================================
+        function saveLocalState() {
+            try {
+                const payload = {
+                    savedAt: new Date().toISOString(),
+                    activeMainTab: activeMainTab,
+                    masterProducts: masterProducts,
+                    quoteItems: quoteItems,
+                    pageSize: pageSize,
+                    masterViewMode: masterViewMode,
+                    userManuallyChangedView: userManuallyChangedView,
+                    meta: {
+                        project: document.getElementById('doc-project-input')?.value || '',
+                        ref: document.getElementById('doc-ref-input')?.value || '',
+                        date: document.getElementById('doc-date-input')?.value || ''
+                    }
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                flashLocalSavedBadge();
+            } catch (err) {
+                console.warn("Gagal menyimpan ke localStorage:", err);
+            }
+        }
+
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (err) {
+                console.warn("Gagal membaca localStorage:", err);
+                return null;
+            }
+        }
+
+        function clearLocalStorageData() {
+            localStorage.removeItem(STORAGE_KEY);
+            masterProducts = [];
+            filteredProducts = [];
+            quoteItems = [];
+            searchQuery = "";
+            currentPage = 1;
+            const searchInput = document.getElementById('master-search-input');
+            if (searchInput) searchInput.value = "";
+            document.getElementById('master-search-clear').classList.add('hidden');
+            showToast("Penyimpanan lokal dibersihkan, menarik ulang dari CSV...");
+            fetchCsvData(true);
+        }
+
+        function flashLocalSavedBadge() {
+            const badge = document.getElementById('local-save-badge');
+            if (!badge) return;
+            badge.className = "inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-md transition";
+            badge.innerHTML = `<i class="fa-solid fa-check"></i> Tersimpan Lokal`;
+            clearTimeout(badge._t);
+            badge._t = setTimeout(() => {
+                badge.className = "inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md transition";
+                badge.innerHTML = `<i class="fa-solid fa-hard-drive"></i> Tersimpan Lokal`;
+            }, 1200);
+        }
+
+        // =========================================================================
+        // PENGAMBILAN PRICELIST AKTIF SECARA BERTAHAP (LAZY PER PAGING & SEARCH)
+        // =========================================================================
+        function findPriceReference(rawCode, rawName, rawUrl = '') {
+            const haystack = `${rawCode || ''} ${rawName || ''} ${rawUrl || ''}`.toUpperCase();
+            for (const ref of totoPriceReference) {
+                if (haystack.includes(ref.key)) return ref;
+            }
+            for (const ref of totoPriceReference) {
+                if (ref.aliases.some(alias => haystack.includes(alias))) return ref;
+            }
+            return null;
+        }
+
+        function parseRupiahNumber(val) {
+            if (typeof val === 'number') return val;
+            if (!val) return 0;
+            const cleaned = String(val).replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.');
+            const num = parseFloat(cleaned);
+            return isNaN(num) ? 0 : Math.round(num);
+        }
+
+        function hydrateActivePagePricelist(itemsOnPage) {
+            let changed = false;
+            itemsOnPage.forEach((item) => {
+                const cleanDispCode = extractDisplayCode(item.code, item.name);
+                if (/^https?:\/\//i.test(item.code) && !item.totoUrl) {
+                    item.totoUrl = item.code.trim();
+                }
+                if (item.code !== cleanDispCode) {
+                    item.code = cleanDispCode;
+                    changed = true;
+                }
+
+                if (item._pricelistHydrated) return;
+
+                const ref = findPriceReference(item.code, item.name, item.totoUrl);
+                if (ref) {
+                    if (!item.webPrice || item.webPrice <= 0) {
+                        item.webPrice = ref.webPrice;
+                    }
+                    if (!item.searchCode) {
+                        item.searchCode = ref.key;
+                    }
+                    if (!item.category || item.category === 'SANITARY') {
+                        item.category = ref.category;
+                    }
+                    if (!item.defaultQty || item.defaultQty <= 0) {
+                        item.defaultQty = ref.defaultQty;
+                    }
+                    if (!item.totoUrl) {
+                        item.totoUrl = ref.totoUrl;
+                    }
+                    if (!item.s3Code) {
+                        item.s3Code = ref.s3Code;
+                    }
+                } else {
+                    const cleanKey = (item.code || "").toUpperCase().replace(/EX\.?\s*TOTO\s*-?\s*/gi, "").replace(/[^A-Z0-9-]/g, "");
+                    item.searchCode = item.searchCode || cleanKey;
+                    item.s3Code = item.s3Code || cleanKey;
+                }
+
+                if (item.discount === undefined || item.discount === null || isNaN(item.discount)) {
+                    item.discount = 30;
+                }
+                item._pricelistHydrated = true;
+                changed = true;
+            });
+            return changed;
+        }
+
+        function resolveTotoUrl(item) {
+            if (item.totoUrl && item.totoUrl.startsWith('http')) return item.totoUrl;
+            const ref = findPriceReference(item.code, item.name, item.totoUrl);
+            if (ref) return ref.totoUrl;
+            const key = (item.searchCode || item.code || "").replace(/EX\.?\s*TOTO\s*-?\s*/gi, "").trim();
+            return `https://www.toto.co.id/search?q=${encodeURIComponent(key || item.name)}`;
+        }
+
+        function resolveS3ImageUrl(item) {
+            if (item.imageUrl && item.imageUrl.startsWith('http')) return item.imageUrl;
+            const ref = findPriceReference(item.code, item.name, item.totoUrl);
+            const s3Key = item.s3Code || (ref ? ref.s3Code : "") || (item.searchCode || item.code || "").toUpperCase().replace(/EX\.?\s*TOTO\s*-?\s*/gi, "").replace(/[^A-Z0-9-]/g, "");
+            return `https://s3.toto.co.id/Product/Pictures/${s3Key}.jpg`;
+        }
+
+        function resolveImageCandidates(item) {
+            const candidates = [];
+            if (item.imageUrl && item.imageUrl.startsWith('http')) {
+                candidates.push(item.imageUrl);
+            }
+            const s3Url = resolveS3ImageUrl(item);
+            if (!candidates.includes(s3Url)) {
+                candidates.push(s3Url);
+            }
+            const label = encodeURIComponent(`${item.code || 'TOTO'}\n${(item.name || 'Produk').substring(0, 28)}`);
+            candidates.push(`https://placehold.co/400x400/f1f5f9/0f172a?text=${label}`);
+            return candidates;
+        }
+
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(angka || 0);
+        }
+
+        function formatIDRComma(angka) {
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(angka || 0);
+        }
+
+        function formatNumber(angka) {
+            return new Intl.NumberFormat('id-ID').format(angka || 0);
+        }
+
+        // =========================================================================
+        // PARSE DATA CSV RINGAN (URL DISIMPAN KE totoUrl, KODE TABEL BERSIH)
+        // =========================================================================
+        function mapCsvRowsToProducts(rows) {
+            if (!rows || !rows.length) return [];
+
+            const sampleKeys = Object.keys(rows[0]);
+            const findKey = (patterns) => sampleKeys.find(k => patterns.some(p => k.toLowerCase().trim().includes(p)));
+
+            const keyCode  = findKey(['kode', 'tipe', 'type', 'sku', 'model', 'code', 'part']);
+            const keyName  = findKey(['nama', 'uraian', 'produk', 'barang', 'item', 'deskripsi', 'description', 'name']);
+            const keyCat   = findKey(['kategori', 'category', 'jenis', 'group', 'kelompok']);
+            const keyPrice = findKey(['harga', 'price', 'pricelist', 'list', 'tarif', 'nilai']);
+            const keyDisc  = findKey(['disc', 'diskon', 'potongan']);
+            const keyQty   = findKey(['qty', 'jumlah', 'volume', 'kebutuhan', 'unit']);
+            const keyLink  = findKey(['link', 'url', 'web', 'toto']);
+            const keyImg   = findKey(['gambar', 'image', 'foto', 'img', 'picture', 's3']);
+
+            const mapped = [];
+            rows.forEach((row, idx) => {
+                const vals = Object.values(row).map(v => String(v || '').trim());
+                if (vals.every(v => v === '')) return;
+
+                const rawCode  = String(keyCode ? row[keyCode] : (vals[1] || vals[0] || '')).trim();
+                const rawName  = String(keyName ? row[keyName] : (vals[2] || vals[1] || vals[0] || '')).trim();
+                const rawCat   = keyCat ? row[keyCat] : '';
+                const rawPrice = keyPrice ? row[keyPrice] : (vals.find(v => /rp|\d{3}\.\d{3}|\d{5,}/i.test(v)) || 0);
+                const rawDisc  = keyDisc ? parseFloat(String(row[keyDisc]).replace(/[^0-9.]/g, '')) : 30;
+                const rawQty   = keyQty ? parseRupiahNumber(row[keyQty]) : 0;
+                let rawLink    = keyLink ? String(row[keyLink] || '').trim() : '';
+                const rawImg   = keyImg ? String(row[keyImg] || '').trim() : '';
+
+                if (!rawLink && /^https?:\/\//i.test(rawCode)) {
+                    rawLink = rawCode;
+                }
+                if (!rawLink) {
+                    const urlInRow = vals.find(v => /^https?:\/\/.*toto\.co\.id/i.test(v));
+                    if (urlInRow) rawLink = urlInRow;
+                }
+
+                const cleanCode = extractDisplayCode(rawCode, rawName);
+                const cleanName = /^https?:\/\//i.test(rawName) ? cleanCode : rawName;
+
+                if (!cleanCode && !cleanName) return;
+
+                const parsedCsvPrice = parseRupiahNumber(rawPrice);
+
+                mapped.push({
+                    id: idx + 1,
+                    code: cleanCode || `PRD-${idx + 1}`,
+                    searchCode: "",
+                    s3Code: "",
+                    name: cleanName || cleanCode,
+                    category: String(rawCat || 'SANITARY').trim(),
+                    webPrice: parsedCsvPrice > 0 ? parsedCsvPrice : 0,
+                    discount: (!isNaN(rawDisc) && rawDisc >= 0 && rawDisc <= 100) ? rawDisc : 30,
+                    defaultQty: rawQty > 0 ? rawQty : 1,
+                    totoUrl: rawLink,
+                    imageUrl: rawImg,
+                    _pricelistHydrated: false
+                });
+            });
+
+            return mapped;
+        }
+
+        function buildFallbackMasterProducts() {
+            return totoPriceReference.map((ref, idx) => ({
+                id: idx + 1,
+                code: extractDisplayCode(ref.code, ref.name),
+                searchCode: ref.key,
+                s3Code: ref.s3Code,
+                name: ref.name,
+                category: ref.category,
+                webPrice: ref.webPrice,
+                discount: 30,
+                defaultQty: ref.defaultQty,
+                totoUrl: ref.totoUrl,
+                imageUrl: "",
+                _pricelistHydrated: true
+            }));
+        }
+
+        function triggerAutoPrintIfRequested() {
+            if (!autoPrintPending) return;
+            autoPrintPending = false;
+            prepareQuoteForPrint();
+            setTimeout(() => {
+                window.print();
+            }, 250);
+        }
+
+        function fetchCsvData(forceFresh = false) {
+            const badge = document.getElementById('csv-status-badge');
+            const syncIcon = document.getElementById('sync-icon');
+            const errorBanner = document.getElementById('csv-error-banner');
+
+            const params = new URLSearchParams(window.location.search);
+            const forcedTab = params.get("tab");
+
+            const saved = !forceFresh ? loadLocalState() : null;
+            if (saved && Array.isArray(saved.masterProducts) && saved.masterProducts.length > 0) {
+                masterProducts = saved.masterProducts.map(p => ({
+                    ...p,
+                    totoUrl: p.totoUrl || (/^https?:\/\//i.test(p.code) ? p.code : ''),
+                    code: extractDisplayCode(p.code, p.name)
+                }));
+                if (Array.isArray(saved.quoteItems)) {
+                    quoteItems = saved.quoteItems.map(q => ({
+                        ...q,
+                        totoUrl: q.totoUrl || (/^https?:\/\//i.test(q.code) ? q.code : ''),
+                        code: extractDisplayCode(q.code, q.name)
+                    }));
+                }
+                if (saved.pageSize) {
+                    pageSize = saved.pageSize;
+                    const sel = document.getElementById('master-page-size');
+                    if (sel) sel.value = String(pageSize);
+                }
+                if (saved.meta) {
+                    if (saved.meta.project) document.getElementById('doc-project-input').value = saved.meta.project;
+                    if (saved.meta.ref) document.getElementById('doc-ref-input').value = saved.meta.ref;
+                    if (saved.meta.date) document.getElementById('doc-date-input').value = saved.meta.date;
+                }
+                if (saved.userManuallyChangedView && saved.masterViewMode) {
+                    setMasterView(saved.masterViewMode, false);
+                }
+                if (forcedTab === 'quote' || forcedTab === 'master') {
+                    switchMainTab(forcedTab, false);
+                } else if (saved.activeMainTab) {
+                    switchMainTab(saved.activeMainTab, false);
+                }
+                badge.className = "inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-medium";
+                badge.innerHTML = `<i class="fa-solid fa-bolt"></i> Dimuat Instan dari Lokal (${masterProducts.length} Produk)`;
+                updateTabBadges();
+                applyMasterFilter();
+                renderQuoteForm();
+                triggerAutoPrintIfRequested();
+            }
+
+            badge.className = "inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-medium";
+            badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Sinkronisasi CSV...`;
+            syncIcon.classList.add('fa-spin');
+            errorBanner.classList.add('hidden');
+
+            Papa.parse(CSV_URL, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    syncIcon.classList.remove('fa-spin');
+                    const parsed = mapCsvRowsToProducts(results.data);
+                    if (parsed.length > 0) {
+                        const existingMap = new Map(masterProducts.map(m => [`${m.code}__${m.name}`, m]));
+                        masterProducts = parsed.map(item => {
+                            const prev = existingMap.get(`${item.code}__${item.name}`);
+                            if (prev && prev._pricelistHydrated) {
+                                return {
+                                    ...item,
+                                    webPrice: prev.webPrice || item.webPrice,
+                                    discount: prev.discount ?? item.discount,
+                                    searchCode: prev.searchCode,
+                                    s3Code: prev.s3Code,
+                                    totoUrl: item.totoUrl || prev.totoUrl,
+                                    _pricelistHydrated: true
+                                };
+                            }
+                            return item;
+                        });
+
+                        badge.className = "inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-medium";
+                        badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> CSV Tersinkron (${masterProducts.length} Produk • Lazy Pricelist)`;
+
+                        updateTabBadges();
+                        applyMasterFilter();
+                        if (quoteItems.length === 0) {
+                            seedInitialQuoteItems();
+                        } else {
+                            renderQuoteForm();
+                        }
+                        if (forcedTab === 'quote' || forcedTab === 'master') {
+                            switchMainTab(forcedTab, false);
+                        }
+                        saveLocalState();
+                        triggerAutoPrintIfRequested();
+                    } else {
+                        handleCsvLoadFailure("Data CSV kosong atau format kolom tidak terbaca.");
+                    }
+                },
+                error: function() {
+                    syncIcon.classList.remove('fa-spin');
+                    handleCsvLoadFailure("Tidak dapat terhubung ke URL CSV Google Sheets.");
+                }
+            });
+        }
+
+        function handleCsvLoadFailure(msg) {
+            const badge = document.getElementById('csv-status-badge');
+            const errorBanner = document.getElementById('csv-error-banner');
+            const errorText = document.getElementById('csv-error-text');
+
+            if (masterProducts.length > 0) {
+                badge.className = "inline-flex items-center gap-1.5 text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md font-medium";
+                badge.innerHTML = `<i class="fa-solid fa-hard-drive"></i> Menggunakan Cache Lokal (${masterProducts.length} Produk)`;
+                updateTabBadges();
+                applyMasterFilter();
+                if (quoteItems.length === 0) seedInitialQuoteItems();
+                triggerAutoPrintIfRequested();
+                return;
+            }
+
+            badge.className = "inline-flex items-center gap-1.5 text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md font-medium";
+            badge.innerHTML = `<i class="fa-solid fa-tag"></i> Master Pricelist Referensi TOTO (${totoPriceReference.length} Produk)`;
+
+            errorText.textContent = msg + " Menampilkan daftar pricelist referensi TOTO, atau unggah file CSV manual:";
+            errorBanner.classList.remove('hidden');
+
+            masterProducts = buildFallbackMasterProducts();
+            updateTabBadges();
+            applyMasterFilter();
+            if (quoteItems.length === 0) {
+                seedInitialQuoteItems();
+            }
+            saveLocalState();
+            triggerAutoPrintIfRequested();
+        }
+
+        function handleManualCsvUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    const parsed = mapCsvRowsToProducts(results.data);
+                    if (parsed.length > 0) {
+                        masterProducts = parsed;
+                        document.getElementById('csv-error-banner').classList.add('hidden');
+                        const badge = document.getElementById('csv-status-badge');
+                        badge.className = "inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-medium";
+                        badge.innerHTML = `<i class="fa-solid fa-file-csv"></i> File Lokal: ${file.name} (${parsed.length} Produk)`;
+                        currentPage = 1;
+                        updateTabBadges();
+                        applyMasterFilter();
+                        saveLocalState();
+                        showToast(`Berhasil memuat ${parsed.length} produk dari ${file.name}`);
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // LOGIKA MODUL 1: MASTER PRODUK (PRICELIST, SEARCH, PAGING, VIEW, PREVIEW)
+        // =========================================================================
+        function updateMasterPrice(globalIdx, newPrice) {
+            if (!masterProducts[globalIdx]) return;
+            let val = parseFloat(newPrice);
+            if (isNaN(val) || val < 0) val = 0;
+            masterProducts[globalIdx].webPrice = val;
+            masterProducts[globalIdx]._pricelistHydrated = true;
+
+            quoteItems.forEach(q => {
+                if (q.code === masterProducts[globalIdx].code && q.name === masterProducts[globalIdx].name) {
+                    q.webPrice = val;
+                }
+            });
+            renderMasterProducts();
+            renderQuoteForm();
+            saveLocalState();
+        }
+
+        let searchDebounceTimer = null;
+        function handleMasterSearch(val) {
+            searchQuery = val.trim();
+            const clearBtn = document.getElementById('master-search-clear');
+            if (searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            currentPage = 1;
+
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                applyMasterFilter();
+            }, 120);
+        }
+
+        function clearMasterSearch() {
+            const input = document.getElementById('master-search-input');
+            input.value = '';
+            input.focus();
+            handleMasterSearch('');
+        }
+
+        function handlePageSizeChange(val) {
+            pageSize = parseInt(val, 10) || 10;
+            currentPage = 1;
+            renderMasterProducts();
+            saveLocalState();
+        }
+
+        function goToMasterPage(page) {
+            const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+            currentPage = page;
+            renderMasterProducts();
+        }
+
+        function setMasterView(mode, isAuto = false) {
+            masterViewMode = mode;
+            if (!isAuto) {
+                userManuallyChangedView = true;
+                saveLocalState();
+            }
+
+            const btnTable = document.getElementById('btn-view-table');
+            const btnCard = document.getElementById('btn-view-card');
+            const tableCont = document.getElementById('master-table-container');
+            const cardCont = document.getElementById('master-card-container');
+
+            if (mode === 'table') {
+                btnTable.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-white text-blue-600 shadow-sm";
+                btnCard.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900";
+                tableCont.classList.remove('hidden');
+                cardCont.classList.add('hidden');
+            } else {
+                btnCard.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition bg-white text-blue-600 shadow-sm";
+                btnTable.className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900";
+                cardCont.classList.remove('hidden');
+                tableCont.classList.add('hidden');
+            }
+        }
+
+        function applyMasterFilter() {
+            if (!searchQuery) {
+                filteredProducts = [...masterProducts];
+            } else {
+                const q = searchQuery.toLowerCase();
+                filteredProducts = masterProducts.filter(p =>
+                    (p.name && p.name.toLowerCase().includes(q)) ||
+                    (p.code && p.code.toLowerCase().includes(q)) ||
+                    (p.category && p.category.toLowerCase().includes(q))
+                );
+            }
+            renderMasterProducts();
+        }
+
+        function renderMasterProducts() {
+            const totalItems = filteredProducts.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, totalItems);
+            const pageSlice = filteredProducts.slice(startIdx, endIdx);
+
+            const hydratedNew = hydrateActivePagePricelist(pageSlice);
+            if (hydratedNew) {
+                saveLocalState();
+            }
+
+            document.getElementById('master-total-info').textContent = searchQuery
+                ? `• Hasil pencarian "${searchQuery}": ${totalItems} dari ${masterProducts.length} produk`
+                : `• Total ${masterProducts.length} item (Pricelist aktif per ${pageSize >= 9999 ? 'semua' : pageSize} item)`;
+
+            document.getElementById('master-page-info').textContent = totalItems === 0
+                ? 'Tidak ada produk yang cocok'
+                : `Menampilkan ${startIdx + 1} - ${endIdx} dari ${totalItems} produk`;
+
+            const tbody = document.getElementById('master-table-body');
+            tbody.innerHTML = '';
+
+            if (pageSlice.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-10 text-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-box-open text-2xl mb-2 block"></i>
+                            Produk tidak ditemukan untuk kata kunci "<strong>${searchQuery}</strong>"
+                        </td>
+                    </tr>`;
+            } else {
+                pageSlice.forEach((item, idx) => {
+                    const globalIdx = masterProducts.indexOf(item);
+                    const rowNum = startIdx + idx + 1;
+                    const netPrice = Math.round(item.webPrice * (1 - ((item.discount ?? 30) / 100)));
+                    const displayCode = extractDisplayCode(item.code, item.name);
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-blue-50/40 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-3 px-3 text-center text-xs font-medium text-slate-500">${rowNum}</td>
+                        <td class="py-3 px-3">
+                            <button type="button" onclick="openBrowserPreviewModal(${globalIdx})" class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-blue-600 hover:text-blue-800 hover:underline bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition text-left" title="Klik untuk Preview Browser ke halaman toto.co.id">
+                                <i class="fa-solid fa-globe text-[10px]"></i>
+                                <span>${displayCode}</span>
+                            </button>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="font-semibold text-slate-800">${item.name}</div>
+                            <span class="inline-block mt-0.5 px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500 rounded">${item.category}</span>
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="relative inline-flex items-center w-full max-w-[145px]">
+                                <span class="absolute left-2.5 text-xs text-slate-400 pointer-events-none">Rp</span>
+                                <input type="number" 
+                                    value="${item.webPrice}" 
+                                    min="0" 
+                                    step="1000"
+                                    onchange="updateMasterPrice(${globalIdx}, this.value)"
+                                    class="w-full text-right pl-8 pr-2 py-1 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none">
+                            </div>
+                        </td>
+                        <td class="py-3 px-2 text-center">
+                            <span class="px-2 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md">${item.discount ?? 30}%</span>
+                        </td>
+                        <td class="py-3 px-3 text-right font-bold text-emerald-700">
+                            ${formatRupiah(netPrice)}
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="openPreviewModal(${globalIdx})" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition flex items-center gap-1" title="Detail Produk & Gambar S3">
+                                    <i class="fa-regular fa-eye"></i> Preview
+                                </button>
+                                <button type="button" onclick="addProductToQuote(${globalIdx})" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center gap-1" title="Masukkan ke Form Permintaan">
+                                    <i class="fa-solid fa-plus"></i> Pilih
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            const cardGrid = document.getElementById('master-card-grid');
+            cardGrid.innerHTML = '';
+
+            if (pageSlice.length === 0) {
+                cardGrid.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-slate-400 text-sm">
+                        <i class="fa-solid fa-box-open text-2xl mb-2 block"></i>
+                        Produk tidak ditemukan untuk kata kunci "<strong>${searchQuery}</strong>"
+                    </div>`;
+            } else {
+                pageSlice.forEach((item) => {
+                    const globalIdx = masterProducts.indexOf(item);
+                    const displayCode = extractDisplayCode(item.code, item.name);
+                    const s3Img = resolveS3ImageUrl(item);
+                    const fallbackLabel = encodeURIComponent(displayCode || 'TOTO');
+                    const fallbackImg = `https://placehold.co/300x300/f1f5f9/0f172a?text=${fallbackLabel}`;
+                    const disc = item.discount ?? 30;
+                    const netPrice = Math.round(item.webPrice * (1 - (disc / 100)));
+
+                    const card = document.createElement('div');
+                    card.className = "bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3";
+                    card.innerHTML = `
+                        <div class="flex gap-3 items-start">
+                            <div onclick="openPreviewModal(${globalIdx})" class="w-20 h-20 rounded-lg bg-slate-50 border border-slate-200 p-1.5 flex items-center justify-center shrink-0 cursor-pointer overflow-hidden group">
+                                <img src="${s3Img}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${item.name}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform">
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 bg-blue-50 text-blue-700 rounded">${item.category}</span>
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Disc ${disc}%</span>
+                                </div>
+                                <button type="button" onclick="openBrowserPreviewModal(${globalIdx})" class="text-xs font-mono font-bold text-blue-600 hover:underline inline-flex items-center gap-1 truncate text-left w-full" title="Buka Preview Browser">
+                                    <i class="fa-solid fa-globe text-[10px]"></i>
+                                    <span>${displayCode}</span>
+                                </button>
+                                <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-2 mt-0.5 leading-snug">${item.name}</h3>
+                                <div class="mt-1.5 space-y-0.5">
+                                    <p class="text-[11px] text-slate-400">List: <span class="font-semibold text-slate-600">${formatRupiah(item.webPrice)}</span></p>
+                                    <p class="text-sm font-bold text-emerald-700">${formatRupiah(netPrice)}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" onclick="openPreviewModal(${globalIdx})" class="py-1.5 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5">
+                                <i class="fa-regular fa-eye"></i> Preview
+                            </button>
+                            <button type="button" onclick="addProductToQuote(${globalIdx})" class="py-1.5 px-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i> Tambah
+                            </button>
+                        </div>
+                    `;
+                    cardGrid.appendChild(card);
+                });
+            }
+
+            renderPaginationControls(totalPages);
+        }
+
+        function renderPaginationControls(totalPages) {
+            const container = document.getElementById('master-pagination-controls');
+            container.innerHTML = '';
+            if (totalPages <= 1) return;
+
+            const createBtn = (label, page, disabled = false, active = false) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerHTML = label;
+                btn.disabled = disabled;
+                btn.onclick = () => goToMasterPage(page);
+                btn.className = active
+                    ? "px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold shadow-sm"
+                    : disabled
+                        ? "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-300 cursor-not-allowed"
+                        : "px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition";
+                return btn;
+            };
+
+            container.appendChild(createBtn('<i class="fa-solid fa-chevron-left"></i>', currentPage - 1, currentPage === 1));
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, startPage + 4);
+            if (endPage - startPage < 4) {
+                startPage = Math.max(1, endPage - 4);
+            }
+
+            for (let p = startPage; p <= endPage; p++) {
+                container.appendChild(createBtn(p, p, false, p === currentPage));
+            }
+
+            container.appendChild(createBtn('<i class="fa-solid fa-chevron-right"></i>', currentPage + 1, currentPage === totalPages));
+        }
+
+        // =========================================================================
+        // LOGIKA MODUL 2: FORM PERMINTAAN DINAMIS (DESKTOP TABLE + MOBILE CARD)
+        // =========================================================================
+        function seedInitialQuoteItems() {
+            const initialSlice = masterProducts.slice(0, 11);
+            hydrateActivePagePricelist(initialSlice);
+            initialSlice.forEach((prod, i) => {
+                quoteItems.push({
+                    uid: Date.now() + i,
+                    masterIndex: i,
+                    name: prod.name,
+                    code: extractDisplayCode(prod.code, prod.name),
+                    searchCode: prod.searchCode,
+                    s3Code: prod.s3Code,
+                    category: prod.category,
+                    webPrice: prod.webPrice,
+                    discount: prod.discount ?? 30,
+                    qty: prod.defaultQty || 1,
+                    totoUrl: prod.totoUrl,
+                    imageUrl: prod.imageUrl
+                });
+            });
+            updateTabBadges();
+            renderQuoteForm();
+            saveLocalState();
+        }
+
+        function loadAllMasterToQuote() {
+            hydrateActivePagePricelist(masterProducts);
+            quoteItems = masterProducts.map((prod, i) => ({
+                uid: Date.now() + i + Math.random(),
+                masterIndex: i,
+                name: prod.name,
+                code: extractDisplayCode(prod.code, prod.name),
+                searchCode: prod.searchCode,
+                s3Code: prod.s3Code,
+                category: prod.category,
+                webPrice: prod.webPrice,
+                discount: prod.discount ?? 30,
+                qty: prod.defaultQty || 1,
+                totoUrl: prod.totoUrl,
+                imageUrl: prod.imageUrl
+            }));
+            updateTabBadges();
+            renderQuoteForm();
+            saveLocalState();
+            showToast(`Seluruh ${quoteItems.length} item Master Produk dimuat ke Form Permintaan`);
+        }
+
+        function addProductToQuote(masterIdx) {
+            const prod = masterProducts[masterIdx];
+            if (!prod) return;
+            hydrateActivePagePricelist([prod]);
+            const cleanCode = extractDisplayCode(prod.code, prod.name);
+
+            const existingIdx = quoteItems.findIndex(q => q.code === cleanCode && q.name === prod.name);
+            if (existingIdx !== -1) {
+                quoteItems[existingIdx].qty += 1;
+                showToast(`Qty "${cleanCode}" ditambah menjadi ${quoteItems[existingIdx].qty} unit`);
+            } else {
+                quoteItems.push({
+                    uid: Date.now() + Math.random(),
+                    masterIndex: masterIdx,
+                    name: prod.name,
+                    code: cleanCode,
+                    searchCode: prod.searchCode,
+                    s3Code: prod.s3Code,
+                    category: prod.category,
+                    webPrice: prod.webPrice,
+                    discount: prod.discount ?? 30,
+                    qty: prod.defaultQty || 1,
+                    totoUrl: prod.totoUrl,
+                    imageUrl: prod.imageUrl
+                });
+                showToast(`"${prod.name}" (${formatRupiah(prod.webPrice)}) ditambahkan ke Form Penawaran`);
+            }
+            updateTabBadges();
+            renderQuoteForm();
+            saveLocalState();
+        }
+
+        function addCustomQuoteRow() {
+            quoteItems.push({
+                uid: Date.now() + Math.random(),
+                masterIndex: null,
+                name: "ITEM TAMBAHAN / CUSTOM",
+                code: "CUSTOM-01",
+                searchCode: "",
+                s3Code: "",
+                category: "CUSTOM ITEM",
+                webPrice: 0,
+                discount: 30,
+                qty: 1,
+                totoUrl: "",
+                imageUrl: ""
+            });
+            updateTabBadges();
+            renderQuoteForm();
+            saveLocalState();
+            showToast("Baris item manual ditambahkan");
+        }
+
+        function removeQuoteItem(index) {
+            quoteItems.splice(index, 1);
+            updateTabBadges();
+            renderQuoteForm();
+            saveLocalState();
+        }
+
+        function clearQuoteItems() {
+            if (quoteItems.length === 0) return;
+            quoteItems = [];
+            updateTabBadges();
+            renderQuoteForm();
+            saveLocalState();
+            showToast("Form permintaan dikosongkan");
+        }
+
+        function updateQuoteField(index, field, value) {
+            if (!quoteItems[index]) return;
+            if (field === 'name' || field === 'code') {
+                quoteItems[index][field] = field === 'code' ? extractDisplayCode(value) : value;
+                saveLocalState();
+                return;
+            }
+
+            let numVal = parseFloat(value);
+            if (isNaN(numVal) || numVal < 0) numVal = 0;
+            if (field === 'discount' && numVal > 100) numVal = 100;
+
+            quoteItems[index][field] = numVal;
+            recalculateQuoteTotals();
+            saveLocalState();
+        }
+
+        function renderQuoteForm() {
+            const tbody = document.getElementById('quotation-body');
+            const mobileBody = document.getElementById('quotation-mobile-body');
+            tbody.innerHTML = '';
+            mobileBody.innerHTML = '';
+
+            if (quoteItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-10 text-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-clipboard-list text-2xl mb-2 block text-slate-300"></i>
+                            Belum ada item dalam form permintaan. Klik <strong>+ Pilih / Tambah</strong> pada tab Master Data Produk.
+                        </td>
+                    </tr>`;
+                mobileBody.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-slate-400 text-xs">
+                        <i class="fa-solid fa-clipboard-list text-2xl mb-2 block text-slate-300"></i>
+                        Belum ada item dalam form permintaan. Pilih produk dari tab Master Data Produk atau klik <strong>+ Item Manual</strong>.
+                    </div>`;
+                recalculateQuoteTotals();
+                return;
+            }
+
+            quoteItems.forEach((item, index) => {
+                const netPrice = Math.round(item.webPrice * (1 - (item.discount / 100)));
+                const rowTotal = netPrice * item.qty;
+                const displayCode = extractDisplayCode(item.code, item.name);
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-blue-50/40 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-center font-medium text-slate-500">${index + 1}</td>
+                    <td class="py-3 px-4">
+                        <input type="text" value="${item.name.replace(/"/g, '&quot;')}" 
+                            onchange="updateQuoteField(${index}, 'name', this.value)"
+                            class="w-full font-semibold text-slate-800 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-blue-400 rounded px-1.5 py-0.5 focus:outline-none">
+                        <div class="mt-1 flex items-center gap-1.5">
+                            <button type="button" onclick="openQuoteBrowserPreviewModal(${index})" class="inline-flex items-center gap-1 text-xs font-mono font-medium text-blue-600 hover:text-blue-800 hover:underline bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition" title="Preview Browser ke halaman toto.co.id">
+                                <i class="fa-solid fa-globe text-[10px] no-print"></i>
+                                <span>${displayCode}</span>
+                            </button>
+                            <button type="button" onclick="openQuotePreviewModal(${index})" class="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition no-print" title="Detail Produk">
+                                <i class="fa-regular fa-eye text-[10px]"></i> Detail
+                            </button>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                        <div class="relative inline-flex items-center w-full max-w-[145px]">
+                            <span class="absolute left-2.5 text-xs text-slate-400 pointer-events-none no-print">Rp</span>
+                            <input type="number" value="${item.webPrice}" min="0" step="1000"
+                                oninput="updateQuoteField(${index}, 'webPrice', this.value)"
+                                class="w-full text-right pl-8 pr-2 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg text-sm font-medium text-slate-800 focus:outline-none">
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <div class="relative inline-flex items-center w-20">
+                            <input type="number" value="${item.discount}" min="0" max="100" step="0.5"
+                                oninput="updateQuoteField(${index}, 'discount', this.value)"
+                                class="w-full text-center pr-5 pl-1.5 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg text-sm font-semibold text-emerald-700 focus:outline-none">
+                            <span class="absolute right-2 text-xs text-slate-400 pointer-events-none">%</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-3 text-right font-semibold text-slate-700" id="desk-net-${index}">
+                        ${formatRupiah(netPrice)}
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <input type="number" value="${item.qty}" min="0"
+                            oninput="updateQuoteField(${index}, 'qty', this.value)"
+                            class="w-20 text-center py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg text-sm font-bold text-slate-800 focus:outline-none">
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900" id="desk-total-${index}">
+                        ${formatRupiah(rowTotal)}
+                    </td>
+                    <td class="py-3 px-3 text-center no-print">
+                        <button type="button" onclick="removeQuoteItem(${index})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus item">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                const mCard = document.createElement('div');
+                mCard.className = "bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3";
+                mCard.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">#${index + 1}</span>
+                                <button type="button" onclick="openQuoteBrowserPreviewModal(${index})" class="text-xs font-mono font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded inline-flex items-center gap-1 truncate">
+                                    <i class="fa-solid fa-globe text-[10px]"></i> ${displayCode}
+                                </button>
+                            </div>
+                            <input type="text" value="${item.name.replace(/"/g, '&quot;')}" 
+                                onchange="updateQuoteField(${index}, 'name', this.value)"
+                                class="w-full text-sm font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:bg-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <button type="button" onclick="removeQuoteItem(${index})" class="p-2 text-rose-500 bg-rose-50 hover:bg-rose-100 rounded-xl shrink-0" title="Hapus">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Harga List</label>
+                            <input type="number" value="${item.webPrice}" min="0" step="1000"
+                                oninput="updateQuoteField(${index}, 'webPrice', this.value)"
+                                class="w-full text-right px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Disc (%)</label>
+                            <input type="number" value="${item.discount}" min="0" max="100" step="0.5"
+                                oninput="updateQuoteField(${index}, 'discount', this.value)"
+                                class="w-full text-center px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-emerald-700">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Qty</label>
+                            <input type="number" value="${item.qty}" min="0"
+                                oninput="updateQuoteField(${index}, 'qty', this.value)"
+                                class="w-full text-center px-2 py-1.5 bg-blue-50/60 border border-blue-200 rounded-lg text-xs font-bold text-blue-900">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <div>
+                            <span class="text-slate-400">Net/Unit: </span>
+                            <span class="font-semibold text-slate-700" id="mob-net-${index}">${formatRupiah(netPrice)}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-400">Subtotal: </span>
+                            <span class="text-sm font-bold text-blue-700" id="mob-total-${index}">${formatRupiah(rowTotal)}</span>
+                        </div>
+                    </div>
+                `;
+                mobileBody.appendChild(mCard);
+            });
+
+            recalculateQuoteTotals();
+        }
+
+        function recalculateQuoteTotals() {
+            let totalQty = 0;
+            let totalGross = 0;
+            let totalNet = 0;
+
+            quoteItems.forEach((item, index) => {
+                const netPrice = Math.round(item.webPrice * (1 - (item.discount / 100)));
+                const rowTotal = netPrice * item.qty;
+                const rowGross = item.webPrice * item.qty;
+
+                totalQty += item.qty;
+                totalGross += rowGross;
+                totalNet += rowTotal;
+
+                const dNet = document.getElementById(`desk-net-${index}`);
+                const dTot = document.getElementById(`desk-total-${index}`);
+                const mNet = document.getElementById(`mob-net-${index}`);
+                const mTot = document.getElementById(`mob-total-${index}`);
+
+                if (dNet) dNet.textContent = formatRupiah(netPrice);
+                if (dTot) dTot.textContent = formatRupiah(rowTotal);
+                if (mNet) mNet.textContent = formatRupiah(netPrice);
+                if (mTot) mTot.textContent = formatRupiah(rowTotal);
+            });
+
+            const totalSaved = totalGross - totalNet;
+
+            document.getElementById('summary-items').textContent = quoteItems.length;
+            document.getElementById('summary-qty').textContent = formatNumber(totalQty);
+            document.getElementById('summary-gross').textContent = formatRupiah(totalGross);
+            document.getElementById('summary-discount').textContent = formatRupiah(totalSaved);
+            document.getElementById('summary-net').textContent = formatRupiah(totalNet);
+
+            document.getElementById('footer-qty').textContent = formatNumber(totalQty);
+            document.getElementById('footer-total').textContent = formatRupiah(totalNet);
+            document.getElementById('mobile-footer-qty').textContent = formatNumber(totalQty);
+            document.getElementById('mobile-footer-total').textContent = formatRupiah(totalNet);
+        }
+
+        // =========================================================================
+        // MODAL 1: BROWSER PREVIEW (SAAT KLIK KOLOM KODE / TIPE)
+        // =========================================================================
+        function openBrowserPreviewModal(masterIndex) {
+            const item = masterProducts[masterIndex];
+            if (!item) return;
+            hydrateActivePagePricelist([item]);
+
+            renderBrowserPreviewContent(item, () => {
+                addProductToQuote(masterIndex);
+                closeBrowserPreviewModal();
+            });
+        }
+
+        function openQuoteBrowserPreviewModal(quoteIndex) {
+            const item = quoteItems[quoteIndex];
+            if (!item) return;
+
+            renderBrowserPreviewContent(item, () => {
+                quoteItems[quoteIndex].qty += 1;
+                renderQuoteForm();
+                saveLocalState();
+                showToast(`Qty "${item.code}" ditambah +1`);
+                closeBrowserPreviewModal();
+            });
+        }
+
+        function renderBrowserPreviewContent(item, onAddCallback) {
+            const targetUrl = resolveTotoUrl(item);
+            const candidates = resolveImageCandidates(item);
+            const disc = item.discount ?? 30;
+            const netPrice = Math.round(item.webPrice * (1 - (disc / 100)));
+            const displayCode = extractDisplayCode(item.code, item.name);
+
+            document.getElementById('browser-url-display').textContent = targetUrl;
+            document.getElementById('browser-open-newtab').href = targetUrl;
+            document.getElementById('bcat-direct-link').href = targetUrl;
+
+            const loader = document.getElementById('browser-iframe-loader');
+            const iframe = document.getElementById('browser-preview-iframe');
+            loader.classList.remove('hidden');
+            iframe.src = targetUrl;
+
+            document.getElementById('bcat-code').textContent = displayCode;
+            document.getElementById('bcat-list-price').textContent = `IDR ${formatIDRComma(item.webPrice)}`;
+            document.getElementById('bcat-net-price').textContent = formatIDRComma(netPrice);
+            document.getElementById('bcat-name').textContent = item.name;
+
+            const bcatImg = document.getElementById('bcat-img');
+            let cIdx = 0;
+            function nextBcatImg() {
+                if (cIdx >= candidates.length) {
+                    bcatImg.onerror = null;
+                    return;
+                }
+                const u = candidates[cIdx++];
+                bcatImg.src = u;
+            }
+            bcatImg.onerror = nextBcatImg;
+            nextBcatImg();
+
+            document.getElementById('browser-modal-add-btn').onclick = onAddCallback;
+            document.getElementById('bcat-add-quote-btn').onclick = onAddCallback;
+
+            setBrowserPreviewMode('live');
+            document.getElementById('browser-preview-modal').classList.remove('hidden');
+        }
+
+        function setBrowserPreviewMode(mode) {
+            const liveCont = document.getElementById('browser-live-container');
+            const catCont = document.getElementById('browser-catalog-container');
+            const btnLive = document.getElementById('btn-bmode-live');
+            const btnCat = document.getElementById('btn-bmode-catalog');
+
+            if (mode === 'catalog') {
+                liveCont.classList.add('hidden');
+                catCont.classList.remove('hidden');
+                btnCat.className = "px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition";
+                btnLive.className = "px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition";
+            } else {
+                catCont.classList.add('hidden');
+                liveCont.classList.remove('hidden');
+                btnLive.className = "px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition";
+                btnCat.className = "px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition";
+            }
+        }
+
+        function reloadBrowserIframe() {
+            const iframe = document.getElementById('browser-preview-iframe');
+            const loader = document.getElementById('browser-iframe-loader');
+            if (iframe && iframe.src && iframe.src !== 'about:blank') {
+                loader.classList.remove('hidden');
+                iframe.src = iframe.src;
+            }
+        }
+
+        function closeBrowserPreviewModal() {
+            document.getElementById('browser-preview-modal').classList.add('hidden');
+            document.getElementById('browser-preview-iframe').src = 'about:blank';
+        }
+
+        // =========================================================================
+        // MODAL 2: DETAIL PRODUK & GAMBAR S3 (TOMBOL PREVIEW YANG SUDAH ADA)
+        // =========================================================================
+        function openPreviewModal(masterIndex) {
+            const item = masterProducts[masterIndex];
+            if (!item) return;
+            hydrateActivePagePricelist([item]);
+
+            const existingQuote = quoteItems.find(q => q.code === item.code && q.name === item.name);
+            const displayQty = existingQuote ? existingQuote.qty : (item.defaultQty || 1);
+
+            renderPreviewModalContent(item, displayQty, () => {
+                addProductToQuote(masterIndex);
+                closeModal();
+            });
+        }
+
+        function openQuotePreviewModal(quoteIndex) {
+            const item = quoteItems[quoteIndex];
+            if (!item) return;
+            renderPreviewModalContent(item, item.qty, () => {
+                quoteItems[quoteIndex].qty += 1;
+                renderQuoteForm();
+                saveLocalState();
+                showToast(`Qty "${item.code}" ditambah +1`);
+                closeModal();
+            });
+        }
+
+        function renderPreviewModalContent(item, qtyCount, onAddCallback) {
+            const targetUrl = resolveTotoUrl(item);
+            const s3ImgUrl = resolveS3ImageUrl(item);
+            const candidates = resolveImageCandidates(item);
+            const disc = item.discount ?? 30;
+            const netPrice = Math.round(item.webPrice * (1 - (disc / 100)));
+            const displayCode = extractDisplayCode(item.code, item.name);
+            const googleImageSearchUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent('TOTO ' + (item.searchCode || displayCode) + ' ' + item.name)}`;
+
+            document.getElementById('modal-url-text').textContent = targetUrl;
+            document.getElementById('modal-url-bar-link').href = targetUrl;
+            document.getElementById('modal-product-page-url').textContent = targetUrl;
+            document.getElementById('modal-product-page-url').href = targetUrl;
+            document.getElementById('modal-s3-url-text').textContent = `S3: ${s3ImgUrl}`;
+            document.getElementById('modal-badge').textContent = (item.category || 'TOTO SANITARY').toUpperCase();
+
+            const imgEl = document.getElementById('modal-img');
+            const imgBadgeEl = document.getElementById('modal-img-badge');
+            let candidateIdx = 0;
+
+            function tryNextCandidate() {
+                if (candidateIdx >= candidates.length) {
+                    imgEl.onerror = null;
+                    return;
+                }
+                const currentUrl = candidates[candidateIdx];
+                const isS3 = currentUrl.includes("s3.toto.co.id");
+                const isPlaceholder = currentUrl.includes("placehold.co");
+                imgBadgeEl.textContent = isS3 ? "S3 TOTO (.jpg)" : (isPlaceholder ? "Ilustrasi / Fallback" : "Gambar Produk");
+                candidateIdx += 1;
+                imgEl.src = currentUrl;
+            }
+
+            imgEl.onerror = tryNextCandidate;
+            tryNextCandidate();
+
+            document.getElementById('modal-title').textContent = item.name;
+            document.getElementById('modal-code').textContent = `Kode / Tipe: ${displayCode}`;
+            document.getElementById('modal-list-price').textContent = formatRupiah(item.webPrice);
+            document.getElementById('modal-net-price').textContent = `${formatRupiah(netPrice)} (Disc ${disc}%)`;
+            document.getElementById('modal-qty').textContent = `${formatNumber(qtyCount)} Unit`;
+
+            document.getElementById('modal-toto-link').href = targetUrl;
+            document.getElementById('modal-s3-link').href = s3ImgUrl;
+            document.getElementById('modal-google-img-link').href = googleImageSearchUrl;
+
+            const addBtn = document.getElementById('modal-add-quote-btn');
+            addBtn.onclick = onAddCallback;
+
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // MODAL DISKON MASSAL & TOAST
+        // =========================================================================
+        function applyGlobalDiscount() {
+            document.getElementById('discount-modal').classList.remove('hidden');
+        }
+
+        function closeDiscountModal() {
+            document.getElementById('discount-modal').classList.add('hidden');
+        }
+
+        function confirmMassDiscount() {
+            const val = parseFloat(document.getElementById('mass-discount-input').value);
+            if (!isNaN(val) && val >= 0 && val <= 100) {
+                masterProducts.forEach(p => p.discount = val);
+                quoteItems.forEach(p => p.discount = val);
+                renderMasterProducts();
+                renderQuoteForm();
+                saveLocalState();
+                showToast(`Diskon massal ${val}% diterapkan ke seluruh produk`);
+            }
+            closeDiscountModal();
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notif');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2600);
+        }
+
+        // =========================================================================
+        // EVENT LISTENERS & INISIALISASI
+        // =========================================================================
+        window.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('preview-modal')) closeModal();
+            if (e.target === document.getElementById('browser-preview-modal')) closeBrowserPreviewModal();
+            if (e.target === document.getElementById('discount-modal')) closeDiscountModal();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeBrowserPreviewModal();
+                closeDiscountModal();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (!userManuallyChangedView) {
+                const idealMode = window.innerWidth < 768 ? 'card' : 'table';
+                if (idealMode !== masterViewMode) {
+                    setMasterView(idealMode, true);
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const now = new Date();
+            document.getElementById('doc-date-input').value = now.toLocaleDateString('id-ID', {
+                day: '2-digit', month: 'long', year: 'numeric'
+            });
+            document.getElementById('doc-ref-input').value = `QT-TOTO/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("tab") === "quote") {
+                switchMainTab("quote", false);
+            }
+            if (params.get("autoprint") === "1") {
+                autoPrintPending = true;
+            }
+
+            setMasterView(masterViewMode, true);
+            fetchCsvData(false);
+        });
+    </script>
+</body>
+</html>
